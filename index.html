@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KIIP Vocabulary Quiz App</title>
+    <style>
+        /* --- Color Palette & Base Styles --- */
+        :root {
+            --bg-color: #0A0E1A;
+            --card-color: #161B2E;
+            --primary-color: #FFC107;
+            --correct-color: #10B981;
+            --incorrect-color: #EF4444;
+            --text-main: #FFFFFF;
+            --text-sub: #94A3B8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, 'Khmer OS Battambang';
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background-color: var(--card-color);
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        /* --- Header & Progress --- */
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+            padding-bottom: 10px;
+        }
+
+        .score-board {
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 8px;
+            background-color: rgba(148, 163, 184, 0.2);
+            border-radius: 4px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background-color: var(--primary-color);
+            transition: width 0.3s ease;
+        }
+
+        /* --- Question Section --- */
+        .question-section {
+            margin-bottom: 25px;
+        }
+
+        .word-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .korean-word {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--text-main);
+        }
+
+        .audio-btn {
+            background: none;
+            border: none;
+            font-size: 1.8rem;
+            cursor: pointer;
+            color: var(--primary-color);
+            transition: transform 0.1s;
+        }
+
+        .audio-btn:active {
+            transform: scale(0.9);
+        }
+
+        .question-title {
+            color: var(--text-sub);
+            font-size: 1rem;
+            margin-bottom: 10px;
+        }
+
+        /* --- Power-ups (Helpers) --- */
+        .powerups-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .powerup-btn {
+            flex: 1;
+            background-color: transparent;
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color);
+            padding: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        .powerup-btn:hover:not(:disabled) {
+            background-color: var(--primary-color);
+            color: var(--bg-color);
+        }
+
+        .powerup-btn:disabled {
+            border-color: var(--text-sub);
+            color: var(--text-sub);
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .hint-box {
+            background-color: rgba(255, 193, 7, 0.1);
+            border-left: 4px solid var(--primary-color);
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .hint-kr { font-weight: 500; margin-bottom: 5px; }
+        .hint-kh { color: var(--text-sub); font-size: 0.9rem; }
+
+        /* --- Options Button --- */
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background-color: rgba(255,255,255,0.05);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: left;
+            color: var(--text-main);
+            font-size: 1.05rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background-color: rgba(255,255,255,0.1);
+            border-color: var(--primary-color);
+        }
+
+        .option-btn.correct {
+            background-color: var(--correct-color) !important;
+            border-color: var(--correct-color) !important;
+            color: white;
+        }
+
+        .option-btn.incorrect {
+            background-color: var(--incorrect-color) !important;
+            border-color: var(--incorrect-color) !important;
+            color: white;
+        }
+
+        /* --- Action Footer --- */
+        .quiz-footer {
+            margin-top: 25px;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .next-btn {
+            background-color: var(--primary-color);
+            color: var(--bg-color);
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            display: none;
+        }
+
+        /* --- Result & Review Screen --- */
+        .result-screen {
+            display: none;
+            text-align: center;
+        }
+
+        .result-title {
+            font-size: 1.8rem;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+
+        .result-score {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 25px;
+        }
+
+        .review-list {
+            text-align: left;
+            margin-top: 25px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .review-item {
+            background-color: rgba(255,255,255,0.02);
+            border-left: 4px solid var(--text-sub);
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .review-item.correct-item { border-left-color: var(--correct-color); }
+        .review-item.incorrect-item { border-left-color: var(--incorrect-color); }
+
+        .review-word { font-weight: bold; font-size: 1.1rem; }
+        .review-meaning { color: var(--primary-color); font-size: 0.95rem; margin: 4px 0; }
+        .review-explain { color: var(--text-sub); font-size: 0.85rem; }
+
+        .restart-btn {
+            background-color: var(--primary-color);
+            color: var(--bg-color);
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-weight: bold;
+            margin-top: 20px;
+            cursor: pointer;
+        }
+
+        /* Scrollbar customizing */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-color); }
+        ::-webkit-scrollbar-thumb { background: var(--text-sub); border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="quiz-screen">
+        <div class="quiz-header">
+            <span id="question-count" class="text-sub">សំណួរ: 1/38</span>
+            <span id="score-display" class="score-board">ពិន្ទុ: 0</span>
+        </div>
+        <div class="progress-bar-container">
+            <div id="progress-bar" class="progress-bar"></div>
+        </div>
+
+        <div class="question-section">
+            <p class="question-title">តើពាក្យខាងក្រោមនេះមានន័យដូចម្តេចជាភាសាខ្មែរ?</p>
+            <div class="word-container">
+                <span id="korean-word" class="korean-word">문화유산</span>
+                <button id="audio-btn" class="audio-btn" onclick="playAudio()">🔈</button>
+            </div>
+        </div>
+
+        <div class="powerups-container">
+            <button id="btn-hint" class="powerup-btn" onclick="useHint()">💡 បង្ហាញម្រុយ</button>
+            <button id="btn-5050" class="powerup-btn" onclick="use5050()">✂️ កាត់ចម្លើយ 50/50</button>
+        </div>
+
+        <div id="hint-box" class="hint-box">
+            <div id="hint-kr" class="hint-kr"></div>
+            <div id="hint-kh" class="hint-kh"></div>
+        </div>
+
+        <div id="options-list" class="options-list">
+            </div>
+
+        <div class="quiz-footer">
+            <button id="next-btn" class="next-btn" onclick="nextQuestion()">សំណួរដកទៅមុខ ➔</button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="result-screen">
+        <h2 class="result-title">ការតេស្តត្រូវបានបញ្ចប់!</h2>
+        <div id="result-score" class="result-score">0 / 38</div>
+        <p class="text-sub">ខាងក្រោមនេះជាការរំលឹកឡើងវិញ និងការពន្យល់ពាក្យសព្ទលម្អិត៖</p>
+        
+        <div id="review-list" class="review-list">
+            </div>
+
+        <button class="restart-btn" onclick="restartQuiz()">ធ្វើតេស្តឡើងវិញ ↺</button>
+    </div>
+</div>
+
+<script>
+    // --- Database: 38 KIIP Vocabulary Data ---
+    const vocabularyData = [
+        { word: "문화유산", meaning: "បេតិកភណ្ឌវប្បធម៌", hintKr: "조상들이 남긴 문화적 가치가 있는 유산", hintKh: "កេរដំណែលវប្បធម៌ដែលមានតម្លៃដែលបន្សល់ទុកដោយដូនតា" },
+        { word: "일출", meaning: "ថ្ងៃរះ", hintKr: "아침에 해가 떠오르는 것", hintKh: "ការលេចឡើងនៃព្រះអាទិត្យនៅពេលព្រឹក" },
+        { word: "자연 유산", meaning: "បេតិកភណ្ឌធម្មជាតិ", hintKr: "유네스코가 지정한 자연 지역의 유산", hintKh: "តំបន់ធម្មជាតិដែលត្រូវបានកំណត់ដោយអង្គការយូណេស្កូ" },
+        { word: "화산 작용", meaning: "សកម្មភាពភ្នំភ្លើង", hintKr: "마그마가 땅 위로 분출하는 현상", hintKh: "បាតុភូតដែលកម្អែលភ្នំភ្លើងផ្ទុះឡើងលើដី" },
+        { word: "무형유산", meaning: "បេតិកភណ្ឌអរូបី", hintKr: "형체는 없지만 예술, 전통 등 가치가 있는 유산", hintKh: "កេរដំណែលដែលគ្មានរូបរាង ដូចជាសិល្បៈ ឬប្រពៃណី" },
+        { word: "우수성", meaning: "ភាពឆ្នើម / ឧត្តមភាព", hintKr: "남보다 훨씬 뛰어난 성질이나 가치", hintKh: "លក្ខណៈសម្បត្តិ ឬតម្លៃដែលល្អលើសគេ" },
+        { word: "기록 유산", meaning: "បេតិកភណ្ឌឯកសារ/កំណត់ត្រា", hintKr: "책, 문서, 기록물 등으로 된 유산", hintKh: "បេតិកភណ្ឌជាទម្រង់សៀវភៅ ឯកសារ ឬកំណត់ត្រាផ្សេងៗ" },
+        { word: "인정받다", meaning: "ទទួលបានការទទួលស្គាល់", hintKr: "확실하게 그렇다고 여김을 받다", hintKh: "ត្រូវបានគេចាត់ទុក ឬទទួលស្គាល់ថាពិតប្រាកដ" },
+        { word: "문화재", meaning: "វត្ថុបុរាណ / ទ្រព្យសម្បត្តិវប្បធម៌", hintKr: "보존할 가치가 있는 문화적 소산", hintKh: "ផលិផលវប្បធម៌ដែលមានតម្លៃគួរតែអភិរក្ស" },
+        { word: "집현전 학자", meaning: "អ្នកប្រាជ្ញ ជីប-ហ្យន-ចន", hintKr: "세종대왕 때 훈민정음을 만든 학자들", hintKh: "ក្រុមអ្នកប្រាជ្ញដែលបានបង្កើតអក្សរកូរ៉េក្នុងរជ្ជកាលស្តេចសេជុង" },
+        { word: "유적지", meaning: "ទីតាំងប្រវត្តិសាស្ត្រ", hintKr: "남아 있는 역사적 사건이나 건물의 자리", hintKh: "កន្លែង ឬសំណង់អគារប្រវត្តិសាស្ត្រដែលនៅសេសសល់" },
+        { word: "본뜨다", meaning: "ចម្លងតាម / យកគំរូតាម", hintKr: "이미 있는 대상을 그대로 따라 만들다", hintKh: "ធ្វើតាម ឬបង្កើតតាមទម្រង់ដែលមានស្រាប់" },
+        { word: "유물", meaning: "វត្ថុបុរាណបន្សល់ទុក", hintKr: "고대 조상들이 남긴 물건", hintKh: "របស់របរប្រើប្រាស់ដែលបន្សល់ទុកដោយដូនតាសម័យបុរាណ" },
+        { word: "탐방하다", meaning: "ចុះទស្សនកិច្ច / ស្វែងរកស្វែងយល់", hintKr: "어떤 명소나 유적지를 찾아가서 살펴보다", hintKh: "ការទៅកាន់ទីកន្លែងល្បីៗ ឬទីតាំងប្រវត្តិសាស្ត្រដើម្បីពិនិត្យមើល" },
+        { word: "시대", meaning: "សម័យកាល", hintKr: "역사적으로 구분된 어떤 기간", hintKh: "រយៈពេលណាមួយដែលត្រូវបានបែងចែកតាមប្រវត្តិសាស្ត្រ" },
+        { word: "지정하다", meaning: "កំណត់ / តែងតាំង", hintKr: "공식적으로 가리켜 정하다", hintKh: "ការចង្អុលបង្ហាញ ឬកំណត់ជាផ្លូវការ" },
+        { word: "궁궐", meaning: "ព្រះបរមរាជវាំង", hintKr: "임금이 살던 크고 화려한 건물", hintKh: "អគារដ៏ធំស្កឹមស្កៃដែលជាកន្លែងស្តេចគង់នៅ" },
+        { word: "보존하다", meaning: "អភិរក្ស / រក្សាទុក", hintKr: "잘 보살펴서 원래대로 남기다", hintKh: "ការថែទាំយ៉ាងល្អដើម្បីរក្សាឱ្យនៅដដែល" },
+        { word: "정상", meaning: "កំពូលភ្នំ / ចំណុចកំពូល", hintKr: "산의 맨 꼭대기", hintKh: "ផ្នែកខាងលើបង្អស់នៃភ្នំ" },
+        { word: "전송하다", meaning: "បញ្ជូន (ទិន្នន័យ/សារ)", hintKr: "글이나 사진, 신호 등을 보내다", hintKh: "ការផ្ញើអត្ថបទ រូបភាព ឬសញ្ញាផ្សេងៗ" },
+        { word: "호수", meaning: "បឹង", hintKr: "땅으로 둘러싸인 큰 물줄기", hintKh: "ផ្ទៃទឹកដ៏ធំដែលព័ទ្ធជុំវិញដោយដីគោក" },
+        { word: "가치", meaning: "តម្លៃ", hintKr: "사물이 가지고 있는 중요성이나 보람", hintKh: "សារៈសំខាន់ ឬប្រយោជន៍ដែលមាននៅក្នុងវត្ថុអ្វីមួយ" },
+        { word: "사찰", meaning: "វត្តអារាម (ពុទ្ធសាសនា)", hintKr: "절, 스님들이 계시는 곳", hintKh: "វត្ត ឬកន្លែងដែលព្រះសង្ឃគង់នៅ" },
+        { word: "조상", meaning: "ដូនតា / បុព្វបុរស", hintKr: "먼 옛날의 세대 부모님들", hintKh: "ឪពុកម្តាយ ឬសាច់ញាតិជំនាន់មុនៗជាច្រើនជំនាន់" },
+        { word: "제사", meaning: "ពិធីសែនដូនតា", hintKr: "죽은 사람을 기억하며 정성을 바치는 의식", hintKh: "ពិធីឧទ្ទិសកុសលនិងរំលឹកគុណដល់អ្នកដែលបានស្លាប់ទៅ" },
+        { word: "후손", meaning: "កូនចៅជំនាន់ក្រោយ", hintKr: "대대로 이어져 나가는 자식들", hintKh: "កូនចៅដែលបន្តវេនពីមួយជំនាន់ទៅមួយជំនាន់" },
+        { word: "무덤", meaning: "ផ្នូរខ្មោច", hintKr: "죽은 사람을 땅에 묻은 곳", hintKh: "កន្លែងដែលបញ្ចុះសពមនុស្សស្លាប់នៅក្នុងដី" },
+        { word: "물려주다", meaning: "ផ្ទេរមរតកឱ្យ / បន្សល់ទុកឱ្យ", hintKr: "자식이나 후배에게 재산이나 유산을 주다", hintKh: "ការប្រគល់ទ្រព្យសម្បត្តិ ឬកេរដំណែលឱ្យកូនចៅ" },
+        { word: "화산섬", meaning: "កោះភ្នំភ្លើង", hintKr: "화산 분출로 만들어진 섬 (예: 제주도)", hintKh: "កោះដែលកកើតឡើងដោយសារការផ្ទុះភ្នំភ្លើង (ឧទាហរណ៍៖ កោះជេជូ)" },
+        { word: "인정하다", meaning: "ទទួលស្គាល់ / យល់ព្រម", hintKr: "그것이 맞다고 확실히 동의하다", hintKh: "ការយល់ព្រមយ៉ាងប្រាកដថារឿងនោះត្រឹមត្រូវ" },
+        { word: "성곽", meaning: "កំពែងក្រុង / បន្ទាយ", hintKr: "성을 둘러싼 높은 벽", hintKh: "ជញ្ជាំងខ្ពស់ដែលព័ទ្ធជុំវិញទីក្រុងដើម្បីការពារខ្លួន" },
+        { word: "묻히다", meaning: "ត្រូវបានគេកប់ / លាក់ខ្លួន", hintKr: "흙이나 다른 물건 속에 넣어지다", hintKh: "ត្រូវបានដាក់បញ្ចូលទៅក្នុងដី ឬក្នុងវត្ថុផ្សេងទៀត" },
+        { word: "웅장하다", meaning: "អស្ចារ្យ / ធំស្កឹមស្កៃ", hintKr: "규모가 크고 엄청나게 멋지다", hintKh: "មានទំហំធំធេង និងមើលទៅអស្ចារ្យខ្លាំង" },
+        { word: "절대적", meaning: "ដាច់ខាត / មិនអាចប្រកែកបាន", hintKr: "아무런 조건도 제한도 없는 것", hintKh: "អ្វីដែលគ្មានលក្ខខណ្ឌ ឬគ្មានការកម្រិតព្រំដែន" },
+        { word: "섭취하다", meaning: "បរិភោគ / ស្រូបយកសារធាតុចិញ្ចឹម", hintKr: "음식물 등을 몸속에 받아들이다", hintKh: "ការយកអាហារ ឬសារធាតុចូលទៅក្នុងរាងកាយ" },
+        { word: "조각상", meaning: "រូបចម្លាក់", hintKr: "나무나 돌을 깎아서 만든 상", hintKh: "រូបរាងដែលធ្វើឡើងដោយការដាប់ឈើ ឬថ្ម" },
+        { word: "해결하다", meaning: "ដោះស្រាយ (បញ្ហា)", hintKr: "문제를 잘 풀어서 끝내다", hintKh: "ការដោះស្រាយបញ្ហាឱ្យបានល្អនិងបញ្ចប់វា" },
+        { word: "진지하다", meaning: "ម៉ឺងម៉ាត់ / យកចិត្តទុកដាក់", hintKr: "태도가 장난스럽지 않고 매우 참되다", hintKh: "អាកប្បកិរិយាដែលមិនលេងសើច និងពោរពេញដោយការយកចិត្តទុកដាក់" }
+    ];
+
+    // --- Quiz State Variables ---
+    let currentQuizData = [];
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let selectedAnswerLog = []; // Stores user performance for Review Mode
+    let isAnswered = false;
+
+    // --- Audio Control with Fallback ---
+    let currentAudio = null;
+
+    function playAudio() {
+        const text = currentQuizData[currentQuestionIndex].word;
+        
+        // Try Google TTS first
+        const googleTtsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=ko&client=tw-ob&q=${encodeURIComponent(text)}`;
+        
+        if (currentAudio) {
+            currentAudio.pause();
+        }
+
+        currentAudio = new Audio(googleTtsUrl);
+        
+        currentAudio.play().catch(error => {
+            console.warn("Google TTS failed or blocked. Switching to Web Speech API Fallback...");
+            // Web Speech API (Offline Fallback)
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel(); // Stop current speech
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'ko-KR';
+                window.speechSynthesis.speak(utterance);
+            } else {
+                alert("កម្មវិធីរុករករបស់អ្នកមិនគាំទ្រប្រព័ន្ធសំឡេងទេ! (Browser doesn't support TTS)");
+            }
+        });
+    }
+
+    // --- Initialize & Shuffle ---
+    function startQuiz() {
+        // Clone and Shuffle questions
+        currentQuizData = [...vocabularyData].sort(() => Math.random() - 0.5);
+        currentQuestionIndex = 0;
+        score = 0;
+        selectedAnswerLog = [];
+        document.getElementById("quiz-screen").style.display = "block";
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("score-display").innerText = `ពិន្ទុ: ${score}`;
+        
+        showQuestion();
+    }
+
+    // --- Display Question ---
+    function showQuestion() {
+        isAnswered = false;
+        document.getElementById("next-btn").style.display = "none";
+        document.getElementById("hint-box").style.display = "none";
+        document.getElementById("btn-hint").disabled = false;
+        document.getElementById("btn-5050").disabled = false;
+
+        const currentQuestion = currentQuizData[currentQuestionIndex];
+        
+        // Progress Info
+        document.getElementById("question-count").innerText = `សំណួរ: ${currentQuestionIndex + 1}/${currentQuizData.length}`;
+        const progressPercent = ((currentQuestionIndex) / currentQuizData.length) * 100;
+        document.getElementById("progress-bar").style.width = `${progressPercent}%`;
+
+        // Set Korean Word
+        document.getElementById("korean-word").innerText = currentQuestion.word;
+
+        // Auto-play audio at start of each question safely
+        setTimeout(() => { playAudio(); }, 300);
+
+        // Generate Options (1 correct, 3 wrong)
+        const options = [currentQuestion.meaning];
+        const wrongMeanings = vocabularyData
+            .filter(item => item.meaning !== currentQuestion.meaning)
+            .map(item => item.meaning);
+        
+        // Shuffle wrong options and pick 3
+        const shuffledWrong = wrongMeanings.sort(() => Math.random() - 0.5);
+        for(let i=0; i<3; i++) {
+            options.push(shuffledWrong[i]);
+        }
+
+        // Shuffle all 4 options together
+        options.sort(() => Math.random() - 0.5);
+
+        // Render Options Buttons
+        const optionsListContainer = document.getElementById("options-list");
+        optionsListContainer.innerHTML = "";
+        
+        options.forEach(optionText => {
+            const button = document.createElement("button");
+            button.classList.add("option-btn");
+            button.innerText = optionText;
+            button.onclick = () => selectAnswer(button, optionText);
+            optionsListContainer.appendChild(button);
+        });
+    }
+
+    // --- Handle Answer Selection ---
+    function selectAnswer(selectedButton, selectedText) {
+        if (isAnswered) return;
+        isAnswered = true;
+
+        const currentQuestion = currentQuizData[currentQuestionIndex];
+        const isCorrect = (selectedText === currentQuestion.meaning);
+
+        // Disable power-ups once answered
+        document.getElementById("btn-hint").disabled = true;
+        document.getElementById("btn-5050").disabled = true;
+
+        // Log result for review mode
+        selectedAnswerLog.push({
+            word: currentQuestion.word,
+            correctMeaning: currentQuestion.meaning,
+            userChoice: selectedText,
+            isCorrect: isCorrect,
+            hintKr: currentQuestion.hintKr,
+            hintKh: currentQuestion.hintKh
+        });
+
+        // Highlight answers
+        const buttons = document.querySelectorAll(".option-btn");
+        buttons.forEach(btn => {
+            btn.disabled = true; // Disable all choices
+            if (btn.innerText === currentQuestion.meaning) {
+                btn.classList.add("correct"); // Show correct answer green
+            }
+        });
+
+        if (isCorrect) {
+            score++;
+            document.getElementById("score-display").innerText = `ពិន្ទុ: ${score}`;
+        } else {
+            selectedButton.classList.add("incorrect"); // Show user's wrong choice red
+        }
+
+        document.getElementById("next-btn").style.display = "block";
+    }
+
+    // --- Next & Navigation ---
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < currentQuizData.length) {
+            showQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    // --- Powerups Implementation ---
+    function useHint() {
+        const currentQuestion = currentQuizData[currentQuestionIndex];
+        document.getElementById("hint-kr").innerText = `💡 ម្រុយ (코): ${currentQuestion.hintKr}`;
+        document.getElementById("hint-kh").innerText = `➔ បកប្រែ (ខ្មែរ): ${currentQuestion.hintKh}`;
+        document.getElementById("hint-box").style.display = "block";
+        document.getElementById("btn-hint").disabled = true;
+    }
+
+    function use5050() {
+        const currentQuestion = currentQuizData[currentQuestionIndex];
+        const buttons = document.querySelectorAll(".option-btn");
+        let incorrectRemoved = 0;
+
+        for (let btn of buttons) {
+            // Remove up to 2 incorrect answers
+            if (btn.innerText !== currentQuestion.meaning && incorrectRemoved < 2) {
+                btn.style.opacity = "0.2";
+                btn.disabled = true;
+                incorrectRemoved++;
+            }
+        }
+        document.getElementById("btn-5050").disabled = true;
+    }
+
+    // --- Results & Review Mode ---
+    function showResults() {
+        document.getElementById("quiz-screen").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("result-score").innerText = `${score} / ${currentQuizData.length}`;
+
+        const reviewListContainer = document.getElementById("review-list");
+        reviewListContainer.innerHTML = "";
+
+        selectedAnswerLog.forEach((log, index) => {
+            const reviewItem = document.createElement("div");
+            reviewItem.classList.add("review-item");
+            reviewItem.classList.add(log.isCorrect ? "correct-item" : "incorrect-item");
+
+            reviewItem.innerHTML = `
+                <div class="review-word">${index + 1}. ${log.word} ${log.isCorrect ? '✅' : '❌'}</div>
+                <div class="review-meaning">ន័យត្រូវ៖ ${log.correctMeaning}</div>
+                ${!log.isCorrect ? `<div style="color: var(--text-sub); font-size:0.9rem; margin-bottom:4px;">ចម្លើយរបស់អ្នក៖ <span style="color:var(--incorrect-color)">${log.userChoice}</span></div>` : ''}
+                <div class="review-explain">
+                    <strong>ការពន្យល់ (KR):</strong> ${log.hintKr}<br>
+                    <strong>ការពน្យល់ (KH):</strong> ${log.hintKh}
+                </div>
+            `;
+            reviewListContainer.appendChild(reviewItem);
+        });
+    }
+
+    function restartQuiz() {
+        startQuiz();
+    }
+
+    // --- Auto-start on load ---
+    window.onload = startQuiz;
+</script>
+
+</body>
+</html>
